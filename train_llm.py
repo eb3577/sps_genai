@@ -77,7 +77,12 @@ def answer_f1(answer, references):
 
 
 def format_matches(answer):
-    return answer.endswith(".") and bool(re.search(r"\w", answer))
+    return len(answer.splitlines()) == 1 and 1 <= len(re.findall(r"\w+", answer)) <= 3
+
+
+def shaped_reward(answer, references):
+    format_reward = 1.0 if format_matches(answer) else -1.0
+    return format_reward + answer_f1(answer, references)
 
 
 def row_prompt(tokenizer, row):
@@ -94,7 +99,7 @@ def evaluate_policy(model, tokenizer, rows, label):
         answer = generate_answer(model, tokenizer, row_prompt(tokenizer, row), MAX_ANSWER_TOKENS)
         format_count += format_matches(answer)
         f1_sum += answer_f1(answer, row["answers"]["text"])
-    print(f"{label}: period-ending answers {format_count / len(rows):.1%}, "
+    print(f"{label}: short single-line answers {format_count / len(rows):.1%}, "
           f"answer token F1 {f1_sum / len(rows):.3f}")
 
 
@@ -118,9 +123,10 @@ def reinforce_epoch(model, tokenizer, loader, optimizer, baseline):
                 )
             actions = sequence[:, prompt.shape[1]:]
             answer = tokenizer.decode(actions[0], skip_special_tokens=True).strip()
-            reward = float(format_matches(answer)) + answer_f1(answer, row["answers"]["text"])
+            reward = shaped_reward(answer, row["answers"]["text"])
             rewards.append(reward)
-            # Include EOS in the sampled actions so the policy learns when to stop.
+            # Like the notebook, weight each action log-probability by the
+            # terminal return. Include EOS so the policy learns when to stop.
             logits = model(sequence, use_cache=False).logits[:, prompt.shape[1] - 1:-1]
             log_probability = -F.cross_entropy(
                 logits.flatten(0, 1), actions.flatten(), reduction="sum"

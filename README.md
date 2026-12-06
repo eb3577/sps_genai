@@ -7,9 +7,12 @@ causal language-model loss on answer tokens and the end-of-sequence token.
 SQuAD's validation split serves as the held-out test set.
 
 The Module 11 stage starts from the SQuAD checkpoint and samples answers
-with the current policy. REINFORCE rewards answers that end with a period
-and also gives credit for word overlap with the reference answer. Training
-prints the period-ending rate and average answer token F1 on the same
+with the current policy. Each sampled token is an action, and an episode
+ends at EOS or the generation limit. The notebook’s REINFORCE update
+weights every sampled token’s log-probability by the terminal reward minus
+a running baseline. The reward favors a single line of one to three words
+and gives credit for word overlap with the reference answer. Training
+prints format compliance and average answer token F1 on the same
 held-out questions before and after the policy updates.
 
 Run both stages from the project root:
