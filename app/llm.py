@@ -1,5 +1,3 @@
-"""Shared GPT-2 prompt formatting and local checkpoint inference."""
-
 from functools import lru_cache
 from pathlib import Path
 

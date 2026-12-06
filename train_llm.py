@@ -125,8 +125,6 @@ def reinforce_epoch(model, tokenizer, loader, optimizer, baseline):
             answer = tokenizer.decode(actions[0], skip_special_tokens=True).strip()
             reward = shaped_reward(answer, row["answers"]["text"])
             rewards.append(reward)
-            # Like the notebook, weight each action log-probability by the
-            # terminal return. Include EOS so the policy learns when to stop.
             logits = model(sequence, use_cache=False).logits[:, prompt.shape[1] - 1:-1]
             log_probability = -F.cross_entropy(
                 logits.flatten(0, 1), actions.flatten(), reduction="sum"
